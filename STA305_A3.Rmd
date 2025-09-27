@@ -1,0 +1,292 @@
+---
+title: "Assignment 3"
+author: "Olivia Vernon"
+date: "August 11th, 2025"
+header-includes:
+spacing: double
+output:
+  pdf_document:
+    number_sections: yes
+  html_document:
+    number_sections: yes
+  word_document: default
+always_allow_html: true
+citation_package: natbib
+#bibliography: ["research sources.bib"]     
+biblio-style: "apalike"
+link-citations: true
+nocite: | 
+  @SIRcode, @FB, @OB, @Article,@Code, @MKMK
+editor_options: 
+  markdown: 
+    wrap: 72
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+\textbf{Q1: Solution}
+
+a)
+k/a = 4
+n = 20
+power = 80%
+f = effect size
+```{r}
+pooled.sd <- sqrt((6^2+4^2+3.5^2+3^2)/4)
+grand.mean <- (15+14.5+12.5+15.3)/4
+a <- 4
+f.pooled <- sqrt((((15-grand.mean)^2+(14.5-grand.mean)^2+
+                     (12.5-grand.mean)^2+(15.3-grand.mean)^2)/a)/pooled.sd^2)
+
+f.1 <- sqrt((((15-grand.mean)^2+(14.5-grand.mean)^2+(12.5-grand.mean)^2+(15.3-grand.mean)^2)/a)/6^2)
+f.2 <- sqrt((((15-grand.mean)^2+(14.5-grand.mean)^2+(12.5-grand.mean)^2+(15.3-grand.mean)^2)/a)/4^2)
+f.3 <- sqrt((((15-grand.mean)^2+(14.5-grand.mean)^2+(12.5-grand.mean)^2+(15.3-grand.mean)^2)/a)/3.5^2)
+f.4 <- sqrt((((15-grand.mean)^2+(14.5-grand.mean)^2+(12.5-grand.mean)^2+(15.3-grand.mean)^2)/a)/3^2)
+f.1
+f.2
+f.3
+f.4
+```
+
+Using the pooled variance, the effect size is f = `r f.pooled`. The effect size using the variance for learning methods 1, 2, 3 and 4 are `r f.1`, `r f.2`, `r f.3`, `r f.4` respectively. Effect size represents how big the difference between groups is. A larger effect size means there is a stronger relationship between the variables.
+
+
+b)
+```{r}
+#install.packages("pwr")
+library(pwr)
+n <- 15
+pwr.pooled <- pwr.anova.test(k = 4, n, f = f.pooled,
+                             sig.level = 0.05, power = NULL)
+pwr.1 <- pwr.anova.test(k = 4, n, f = f.1, sig.level = 0.05, power = NULL)
+pwr.2 <- pwr.anova.test(k = 4, n, f = f.2, sig.level = 0.05, power = NULL)
+pwr.3 <- pwr.anova.test(k = 4, n, f = f.3, sig.level = 0.05, power = NULL)
+pwr.4 <- pwr.anova.test(k = 4, n, f = f.4, sig.level = 0.05, power = NULL)
+
+round(as.numeric(pwr.pooled[5]),2)
+round(as.numeric(pwr.1[5]),2)
+round(as.numeric(pwr.2[5]),2)
+round(as.numeric(pwr.3[5]),2)
+round(as.numeric(pwr.4[5]),2)
+```
+\begin{center}
+\begin{tabular}{|c|c|c|}
+\hline
+Learning Method    & Power  \\
+\hline
+Pooled    & `r round(as.numeric(pwr.pooled[5]),2)`   \\
+\hline
+1 & `r round(as.numeric(pwr.1[5]),2)`  \\
+\hline
+2 & `r round(as.numeric(pwr.2[5]),2)`  \\
+\hline
+3 & `r round(as.numeric(pwr.3[5]),2)`  \\
+\hline
+4 & `r round(as.numeric(pwr.4[5]),2)`  \\
+\hline
+\end{tabular}
+\end{center}
+
+As effect size increases, power increases.
+
+c)
+
+```{r}
+NSIM <- 1000
+res <- numeric(NSIM)
+mu1 <- 15; mu2 <- 14.5; mu3 <- 12.5; mu4 <- 15.3
+sigma1 <- 6; sigma2 <- 4; sigma3 <- 3.5; sigma4 <- 3
+for (i in 1:NSIM){
+  y1 <- rnorm(n = n, mean = mu1, sd = sigma1)
+  y2 <- rnorm(n = n, mean = mu2, sd = sigma2)
+  y3 <- rnorm(n = n, mean = mu3, sd = sigma3)
+  y4 <- rnorm(n = n, mean = mu4, sd = sigma4)
+  y <- c(y1, y2, y3, y4)
+  trt <- as.factor(c(rep(1,n), rep(2, n), rep(3, n), rep(4, n)))
+  m <- lm(y~trt)
+  res[i] <- anova(m)[1, 5]
+}
+sum(res <= 0.05)/NSIM
+```
+The power is `r sum(res <= 0.05)/NSIM`. The power level is not desirable. We would like a power level of at least 80% at a 5% significance level. The power is the probability of correctly detecting that at least one of the means differ from the population mean.
+
+
+d)
+
+The assumption of common within group variance does not hold. When the within group variance was the same (b), the power was higher when the SD was lower. If the within group variance is not the same then power is low due to the inability to distinguish between what difference is due to the effect of the experiment and what is variance in the simulation and ANOVA model.  
+
+\newpage
+
+\textbf{Question 2}
+
+a)
+This is a randomized paired complete block design with two treatments.
+
+b)
+The blocking factor is the people. The experimenter wants to eliminate the effect the variation between people has on the treatment effect.
+
+c)
+```{r}
+t1 <- c(46, 64, 80, 71, 99, 70)
+t2 <- c(78, 66, 70, 64, 46, 70)
+d <- t1 - t2
+paired.t.test <- t.test(t1, t2, paired = TRUE)
+paired.t.test
+mean(d)
+sd(d)
+length(d)
+
+```
+The paired t-test resulted in a p-value of `r paired.t.test[3]`. We fail to reject the null hypothesis that the two treatments are different at a 5% significance level. 
+
+
+
+\newpage
+
+\textbf{Question 3}
+
+a)
+```{r}
+library(tidyverse)
+dogs <- 1:4
+weeks <-1:4
+treatment <- matrix(c("C", "D", "B", "A",
+                      "B", "A", "C", "D",
+                      "D", "C", "A", "B",
+                      "A", "B", "D", "C"), nrow = 4, byrow = FALSE)
+response <- matrix(c(13.8, 17, 16, 16,
+                     15.8, 14.3, 14.8, 15.4,
+                     15, 14.5, 14, 15,
+                     14.7, 15.4, 14.8, 14), nrow = 4, byrow = FALSE)
+data.Q3 <- data.frame(
+  Dog = rep(dogs, each = length(dogs)),
+  Week = rep(weeks, times = length(weeks)),
+  Treatment = as.vector(treatment),
+  Response = as.vector(response)
+)
+data.Q3 %>%
+  group_by(Week) %>%
+  summarise(Week_Ave = mean(Response))
+
+lm.mod <- lm(Response ~ as.factor(Week) + as.factor(Dog) + as.factor(Treatment), data = data.Q3)
+broom::tidy(lm.mod)
+anova.mod <- anova(lm.mod)
+anova.mod
+```
+At a 5% significance level none of the factors had a significant impact on the treatment.
+
+b)
+```{r}
+grand.mean3 <- mean(data.Q3$Response)
+lse <- lm(Response ~ as.factor(Treatment), data = data.Q3)
+broom::tidy(lse)
+grand.mean3
+lse
+```
+Each of the coefficients divided by 2 equal the treatment effects. Since none of them are bigger than the grand mean they have a negative effect. 
+
+
+
+\newpage
+
+\textbf{Question 4}
+a)
+$y_i=\beta_0+\beta_1x_{1A}+\beta_2x_{iB}$
+
+b)
+```{r}
+A <- c(-1, -1, 1, 1)
+B <- c(-1, 1, -1, 1)
+
+```
+$\hat\beta_1\times2=A,~\hat\beta_2\times2=B$
+Where $\hat\beta_1$ and $\hat\beta_2$ are the least square estimate of the parameters in part (a).
+
+
+\newpage
+
+\textbf{Question 5}
+
+```{r}
+data.Q5 <- data.frame(
+  A = rep(c(-1, +1, -1, +1, -1, +1 ,-1, +1), 3),
+  B = rep(c(-1, -1, +1, +1, -1, -1, +1, +1), 3),
+  C = rep(c(-1, -1, -1, -1, +1, +1, +1, +1), 3),
+  y = c(22, 32, 35, 55, 44, 40, 60, 39,
+        31, 43, 34, 47, 45, 37, 50, 41,
+        31, 43, 34, 47, 45, 37, 50, 41)
+)
+```
+
+a)
+```{r}
+fit.mod <- lm(y ~ A*B*C, data = data.Q5)
+
+round(summary(fit.mod)$coefficients, 2)
+
+replicate <- data.frame(I = c(22, 32, 35, 55, 44, 40, 60, 39),
+                        II = c(31, 43, 34, 47, 45, 37, 50, 41),
+                        III = c(31, 43, 34, 47, 45, 37, 50, 41))
+mean.repl <- c((replicate$I+replicate$II+replicate$III)/3)
+mean.repl
+##Done by hand (A, B:C)
+effect.A <-(mean.repl[2]+mean.repl[4]+mean.repl[6]+mean.repl[8])/4-
+  (mean.repl[1]+mean.repl[3]+mean.repl[5]+mean.repl[7])/4
+effect.A
+effect.BC <- (((mean.repl[7]+mean.repl[8])/2-(mean.repl[5]+mean.repl[6])/2)-
+((mean.repl[3]+mean.repl[4])/2-(mean.repl[1]+mean.repl[2])/2))/2
+effect.BC
+
+effects <- 2*coef(fit.mod)
+effects
+
+```
+It appears that B, C and A:C are significant.
+b)
+```{r}
+anova(fit.mod)
+```
+The analysis of variance confirmed the results from part (a).
+
+c)
+
+```{r}
+coef <- round(as.numeric(coef(fit.mod)),2)
+beta0 <- coef[1]
+beta1 <- coef[2]
+beta2 <- coef[3]
+beta3 <- coef[4]
+beta4 <- coef[5]
+beta5 <- coef[6]
+beta6 <- coef[7]
+beta7 <- coef[8]
+```
+$y_i=`r beta0`+`r beta1`x_{iA}+`r beta2`x_{iB}+`r beta3`x_{iC}+`r beta4`x_{iA}\times x_{iB}+`r beta5`x_{iA}\times x_{iC}+`r beta6`x_{iB}\times x_{iC}+`r beta7`x_{iA}\times x_{iB}\times x_{iC}$
+
+d)
+```{r}
+interaction.plot(data.Q5$A, data.Q5$C, data.Q5$y, xlab = "Cutting speed (A)",
+                 trace.label = "Cutting angle (C)", ylab = "Mean life of machine tools (hours)")
+B.pos <- (mean.repl[3]+mean.repl[4]+mean.repl[7]+mean.repl[8])/4
+B.neg <- (mean.repl[1]+mean.repl[2]+mean.repl[5]+mean.repl[6])/4
+plot(c(-1,1), c(B.neg, B.pos), type = "b", pch = 16, xlab = "B", ylab = "Mean", main = "Main Effect B")
+C.pos <- (mean.repl[5]+mean.repl[6]+mean.repl[7]+mean.repl[8])/4
+C.neg <- (mean.repl[1]+mean.repl[2]+mean.repl[3]+mean.repl[3])/4
+plot(c(-1,1), c(C.neg, C.pos), type = "b", pch = 16, xlab = "C", ylab = "Mean", main = "Main Effect C")
+
+```
+I would recommend +1 for B and C and -1 for A. This is due to the higher significance when B and C are positive for the main effect. The interaction effect has higher significance when A is negative.
+
+e)
+
+```{r}
+summary(fit.mod)[4]
+
+
+```
+The standard error for the factorial effect is 1.121135.
+
+

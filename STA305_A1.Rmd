@@ -1,0 +1,260 @@
+---
+title: "STA305_A1"
+output:
+  pdf_document: default
+  html_document: default
+date: "2025-07-08"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+##tinytex::install_tinytex()
+```
+Question 1 a)
+```{r, results = 'aris'}
+
+X.Yates <- matrix(c(1, 1, 1, 1, 0, 0, 0, 0,
+                    1, 1, 0, 0, 1, 1, 0, 0,
+                    1, 1, 0, 0, 0, 0, 1, 1,
+                    1, 0, 1, 0, 1, 0, 1, 0,
+                    1, 0, 1, 0, 0, 1, 0, 1,
+                    1, 0, 0, 1, 1, 0, 0, 1,
+                    1, 0, 0, 1, 0, 1, 1, 0), nrow = 8, ncol = 7)
+# define X matrix
+V.Yates <- t(X.Yates)%*%X.Yates
+
+
+W.Yates <- solve(V.Yates) #Inverse of V.Yates (X^T*X)^(-1)
+
+Z.Yates <- W.Yates %*% t(X.Yates) #(X^T*X)^(-1)*X^(T)
+
+W.Yates #Variance
+
+Z.Yates #Betas
+yi <- matrix(c("y1", "y1", "y1", "y1", "y1", "y1", "y1",
+               "y2", "y2", "y2", "y2", "y2", "y2", "y2",
+               "y3", "y3", "y3", "y3", "y3", "y3", "y3",
+               "y4", "y4", "y4", "y4", "y4", "y4", "y4",
+               "y5", "y5", "y5", "y5", "y5", "y5", "y5", 
+               "y6", "y6", "y6", "y6", "y6", "y6", "y6", 
+               "y7", "y7", "y7", "y7", "y7", "y7", "y7",
+               "y8", "y8", "y8", "y8", "y8", "y8", "y8"), nrow = 7, ncol = 8)
+betas <- matrix(paste(Z.Yates[1:56], yi[1:56], sep = "*"), nrow = 7)
+
+beta.1 <- paste(betas[1,], collapse = " + ")
+
+beta.i <- for(i in 1:7){
+  print(paste("betahat_",i, " = ", paste(betas[i,], collapse = " + ")))
+  }
+
+
+```
+b)
+```{r, results = 'asis'}
+X.Hotel <- matrix(c(1, 1, 1, 1, -1, -1, -1, -1,
+                    1, 1, -1, -1, 1, 1, -1, -1,
+                    1, 1, -1, -1, -1, -1, 1, 1,
+                    1, -1, 1, -1, 1, -1, 1, -1,
+                    1, -1, 1, -1, -1, 1, -1, 1,
+                    1, -1, -1, 1, 1, -1, -1, 1,
+                    1, -1, -1, 1, -1, 1, 1, -1), nrow = 8, ncol = 7)
+
+
+```
+$$
+\begin{pmatrix}
+y_1 \\ y_2 \\ y_3 \\ y_4 \\ y_5 \\ y_6 \\ y_7 \\ y_8
+\end{pmatrix}
+=
+\begin{pmatrix}
+`r  (X.Hotel[1,])`\\
+`r  paste(X.Hotel[2,])`\\
+`r  paste(X.Hotel[3,])`\\
+`r  paste(X.Hotel[4,])`\\
+`r  paste(X.Hotel[5,])`\\
+`r  paste(X.Hotel[6,])`\\
+`r  paste(X.Hotel[7,])`\\
+`r  paste(X.Hotel[8,])`\\
+\end{pmatrix}
+\times
+\begin{pmatrix}
+\beta_1 \\ \beta_2 \\ \beta_3 \\ \beta_4 \\ \beta_5 \\ \beta_6 \\ \beta_7
+\end{pmatrix}
++
+\begin{pmatrix}
+\epsilon_1 \\ \epsilon_2 \\ \epsilon_3 \\ \epsilon_4 \\ \epsilon_5 \\ \epsilon_6 \\ \epsilon_7 \\ \epsilon_8 \\
+\end{pmatrix}
+$$
+
+```{r}
+V.Hotel <- t(X.Hotel)%*%X.Hotel
+W.Hotel <- solve(V.Hotel) 
+Z.Hotel <- W.Hotel %*% t(X.Hotel)
+
+W.Hotel #Variance
+
+Z.Hotel # Betas
+
+betas.hotel <-matrix(paste(Z.Hotel[1:56], yi[1:56],sep="*"),nrow=7)
+
+beta.i.hotel <-for (i in 1:7){
+  print(paste("betahat_",i,"=",paste(betas.hotel[i,],collapse=" + ")))
+  }
+
+```
+Q1 c)
+
+```{r}
+diag(W.Yates) #Variance of Yates
+
+diag(W.Hotel) #Variance of Hotel
+
+```
+Q1 d)
+
+I would recommend Hotelling's procedure. This is because Hotelling's procedure had lower variance due $(X^TX)$ having larger values making the inverse have smaller values.
+
+
+\newpage
+
+
+Question 2
+a) randonization distribution
+```{r}
+library(combinat)
+yA <- c(3, 3, 6)
+yB <- c(5, 4, 7)
+fert <- c(yA,yB) 
+N <- choose(6,3)
+res <- numeric(N)
+
+index <-combn(1:6,3) # Generate N treatment assignments
+for (i in 1:N){
+    res[i] <- mean(fert[index[,i]])-mean(fert[-index[,i]])
+}
+```
+b) p-value, randomization test
+
+```{r}
+observed <- mean(yA)-mean(yB)
+sum(res<=observed)
+pval.random <- sum(res<=observed)/N  
+round(pval.random,2)
+```
+
+c) p-value, two-sample t-test
+
+```{r}
+tbar <- mean(res)
+pval.two <- sum(abs(res-tbar)>=abs(observed-tbar))/N
+round(pval.two,2)
+
+
+```
+d)
+
+The p-values from both tests were too high to consider rejecting the null hypothesis at any reasonable significance level. This suggests that the there is no difference between the two fertilizer groups. The randomization test provided a lower p-value than the two-sample t-test. Since the sample size is small and the assumptions required for a two-sample t-test likely do not hold this makes the randomization test more reliable. The randomization test works better than the two-sample test for small sample sizes. 
+
+\newpage
+
+Question 3 
+a)
+
+```{r}
+#install.packages("resampledata")
+library(resampledata)
+
+coin.flips <- c("T", "T", "H", "T", "H", "T", "T", "T", "H", "T", "T","H")
+
+left.eye <- ifelse(coin.flips == "H", "B", "A")
+right.eye <- ifelse(coin.flips == "H", "B", "A")
+
+treatment.table <- data.frame(Subjects = 1:12, Coin = coin.flips, Left_Eye = left.eye, Right_Eye = right.eye)
+treatment.table
+```
+
+b) Probability of this treatment
+
+```{r, results = 'asis'}
+allocation <- 2^12
+allocation
+#This is one of the 4096 possible sequences
+
+
+```
+The probability of this allocation is,
+$$
+P(coin.flips) = 1/4096
+$$
+c) 
+This is a paired randomized design. Each subject is their own control group. This reduced the effect of other factors effecting the results such as the pre existing variance between the participates eyes.Each participate is assigned treatment A and B at random without replacement for each eye. 
+
+\newpage
+
+Question 4
+
+```{r}
+#install.packages("resampledata"); 
+library(resampledata); data("Beerwings")
+head(Beerwings)
+
+mHotwings <- Beerwings$Hotwings[Beerwings$Gender=='M']
+fHotwings <- Beerwings$Hotwings[Beerwings$Gender=='F']
+```
+a)
+Monte Carlo is used to approximate the randomization distribution. This is done under the null hypothesis. The observed statistic is compared to the difference in group means for each random shuffle of the group labels. This test does not require assumptions like normality to hold. It works sufficiently well on small sample sizes
+
+b)
+This is an experiment study because the participants were assigned groups.
+
+c)
+Two-sample t-test
+```{r}
+t_test <- t.test(Hotwings ~ Gender, data = Beerwings)
+t_test
+```
+The two-sample t-test relies on the assumption that the data is normality distributed and the data is independent from each other.
+
+Monte Carlo
+
+```{r}
+wings <- c(mHotwings,fHotwings)
+N <- 250000
+result <- numeric(N) 
+set.seed(1250)
+for (i in 1:N) {
+    index <- sample(length(wings),size=length(mHotwings),replace=FALSE)
+    result[i] <- mean(wings[index]) - mean(wings[-index]) 
+}
+observed <- mean(mHotwings) - mean(fHotwings)
+
+phatval <- (sum(result >= observed)+1)/(N+1)
+phatval
+
+0.001619-phatval
+```
+The Monte Carlo test relies on the assumption that the random simulation accurately represents the true population.
+
+The p-value from the t-test is 0.000459 more than the Monte Carlo p-value. Both tests reject the null hypothesis at a 5% significance level. The two tests agree with each other.
+
+d)
+
+```{r}
+t_test_beer <- t.test(Beer ~ Gender, data = Beerwings)
+t_test_beer
+```
+
+A Welch Two Sample t-test was conducted. It produced a p-value that rounds to 5%.This suggests that there is evidence to reject the null hypothesis (the beer sales did not increase) at a 5% significance level. This suggests that the beer sales increased due to the promotion.
+
+e)
+
+```{r}
+n_assignments <- choose(40, 10)
+n_assignments
+```
+There are 847660528 possible treatment assignments.
+
+
+
+
+

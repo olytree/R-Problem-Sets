@@ -1,0 +1,253 @@
+---
+title: "Assignment 2"
+author: "Olivia Vernon"
+date: "27/07/2025"
+header-includes:
+spacing: double
+output:
+  pdf_document:
+    number_sections: yes
+  html_document:
+    number_sections: yes
+  word_document: default
+always_allow_html: true
+citation_package: natbib
+#bibliography: ["research sources.bib"]     
+biblio-style: "apalike"
+link-citations: true
+nocite: | 
+  @SIRcode, @FB, @OB, @Article,@Code, @MKMK
+editor_options: 
+  markdown: 
+    wrap: 72
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+\textbf{Q1: Solution}
+a)
+
+```{r}
+
+samplez.two.unequal.r <- function(theta, alpha, beta, sigma, r){
+  zalpha <- qnorm(1-alpha/2)
+  zbeta <- qnorm(1-beta)
+  n2 <- (1+1/r)*(sigma*(zalpha+zbeta)/theta)^2
+  n1 <- r*n2
+  return(c(n1,n2))
+}
+
+powerz.two.unequal <- function(alpha, n1, n2, theta, sigma){
+  arg1 <- qnorm(1-alpha/2)-theta/(sigma*sqrt((1/n1)+(1/n2)))
+  arg2 <- -qnorm(1-alpha/2)-theta/(sigma*sqrt((1/n1)+(1/n2)))
+  1-pnorm(arg1)+pnorm(arg2, lower.tail = TRUE)
+  
+}
+## using n and r to find n1 and n2
+powerz.two.unequal.r <- function(alpha, n, r, theta, sigma){
+  n2 <- n/(1+r)
+  n1 <- n-n2
+  arg1 <- qnorm(1-alpha/2)-theta/(sigma*sqrt((1/n1)+(1/n2)))
+  arg2 <- -qnorm(1-alpha/2)-theta/(sigma*sqrt((1/n1)+(1/n2)))
+  1-pnorm(arg1)+pnorm(arg2, lower.tail = TRUE)
+}
+
+
+```
+b)
+
+```{r}
+alpha <- 0.05
+n <- 168
+theta <- 1
+sigma <- 2
+r <- seq(0,10,0.05)
+plot(r, powerz.two.unequal.r(alpha, n, r, theta, sigma), type = 'l', 
+     xlab = "Allocation Ratio (r)", ylab = "Power", main = "Power vs. Allocation Ratio")
+
+```
+c)
+$r=\frac{n_1}{n_2}$
+$n_1$: Experimental Group 
+$n_2$: Standard Group
+```{r}
+four.times.power <- powerz.two.unequal.r(alpha, n, 4, theta, sigma)
+```
+The power when there are four times as many patients in the experimental group is `r four.times.power`
+
+d)
+```{r}
+plot(r, powerz.two.unequal.r(alpha, n, r, theta, sigma), type = 'l', 
+     xlab = "Allocation Ratio (r)", ylab = "Power", main = "Power vs. Allocation Ratio")
+abline(h=0.8)
+results <- which(powerz.two.unequal.r(alpha, n, r, theta, sigma) > 0.8)
+print(results)
+r[8]
+r[61]
+powerz.two.unequal.r(0.08, n, 4, theta, sigma) 
+```
+
+
+For the study to have at least 80% power the study should have an r value between 0.35 and 3 where $r=\frac{n_1}{n_2}$. Alternatively, increasing the type I error rate to 8% will ensure power is greater than 80%.
+
+\newpage
+
+\textbf{Q2: Solution}
+
+a)
+Effect size:
+$$ES = \frac{\mu_1-\mu_2}{\sigma}$$ $$ \theta=\mu_1-\mu_2$$
+```{r}
+theta.range <- seq(-5,5,0.05)
+plot(theta.range/sigma, powerz.two.unequal.r(alpha, n, 4, theta.range, sigma), type = 'l', 
+     xlab = "Effect size", ylab = "Power", main = expression(paste("Power as a function of Effect size ", alpha," = 0.05, r = 4, ", sigma, " = 2")), col = 'black')
+lines(theta.range/sigma, powerz.two.unequal.r(alpha, 50, 4, theta.range, sigma), lty = 2, col = 'purple', )
+lines(theta.range/sigma, powerz.two.unequal.r(alpha, 100, 4, theta.range, sigma), lty = 2, col = 'green')
+lines(theta.range/sigma, powerz.two.unequal.r(alpha, 200, 4, theta.range, sigma), lty = 2, col = 'blue')
+lines(theta.range/sigma, powerz.two.unequal.r(alpha, 250, 4, theta.range, sigma), lty = 2, col = 'red')
+abline(h=0.8, col = "orange", lty = 1)
+
+legend("bottomright",
+       legend = c("n = 168","n = 50", "n = 100", "n = 200", "n = 250"),
+       col = c("black", "purple", "green", "blue", "red"),
+       lty = c(1,2,2,2,2))
+```
+
+
+b)
+As effect size moves away from zero power increases. At a constant power, When the sample size is large the effect size is closer to zero than if the sample size was small.
+
+\newpage
+
+\textbf{Q3: Solution}
+
+a)
+
+The power can be written as $$ 1-\beta=1-P(type~II~error)=P(Reject~H_0|H_1~is~true)=P(Reject~H_0|\mu=1)$$ 
+This is equivalent to 
+$P(Z\ge z_{1-\alpha})$ where $Z=\frac{\bar X}{\sigma/\sqrt{n}}$. We have $P(\frac{\bar X}{\sigma/\sqrt{n}}\ge z_{1-\alpha})$.Since $Z\sim N(0,1), ~\bar X=1$.We have $P(\frac{\sqrt{n}}{\sigma}\ge z_{1-\alpha})$. Changing the probability function to CDF we get, $1-\Phi(z_{1-\alpha}-\frac{\sqrt{n}}{\sigma})$ as needed.  
+
+b)
+
+```{r}
+power.Q3 <- function(n, alpha, sigma){
+  arg.q3 <- qnorm(1-alpha)-(sqrt(n)/sigma)
+  1-pnorm(arg.q3)
+}
+
+```
+The power is `r power.Q3(10, 0.01, 1)`
+
+\newpage
+
+\textbf{Q4: Solution}
+a)
+```{r}
+insulin.og <- read.table("insulin.dat", col.names = c("Low", "Medium", "High"))
+
+insulin <- stack(insulin.og)
+
+anova.model <- aov(values ~ ind, data = insulin)
+summary(anova.model)
+```
+Since the p-value is less that $\alpha = 0.05$ significance level we have evidence to reject the null hypothesis. This means that at least one of the group means differ.
+
+b)
+The model seems to be additive 
+```{r}
+plot(anova.model$fitted.values, anova.model$residuals, 
+     ylab = "Residuals", xlab = "Fitted", main = "Fitted vs Residuals")
+abline(h = 0)
+```
+The assumption of constant variance seems to hold since the points on the plot are centered around zero without a pattern.
+
+```{r}
+qqnorm(anova.model$residuals, main = "Normal QQ Plot for Insulin Study")
+qqline(anova.model$residuals)
+```
+It appears that the assumption that the errors are normally distributed holds.
+
+c)
+
+```{r}
+ci.function <- function(x){
+  n <- length(x)
+  mean <- mean(x)
+  se <- sd(x)/sqrt(n)
+  error <- qt(0.975, df = n-1)*se
+  c(lower = mean - error, upper = mean + error)
+}
+```
+The confidence interval at the low level is (`r ci.function(insulin.og$Low)`).
+The confidence interval at the medium level is (`r ci.function(insulin.og$Medium)`).
+The confidence interval at the high level is (`r ci.function(insulin.og$High)`).
+
+d) For the Low level the average amount of insulin is not significantly different than 3.5 since 3.5 is contained within the interval. For the medium and high levels, the average amount of insulin is significantly different than 3.5 at a 5% significance level.
+
+
+
+\newpage
+
+\textbf{Q5: Solution}
+
+a)
+$H_0:\mu_i=\mu_j~vs~H_1:\mu_i\neq \mu_j,~i\neq j~and~i,j=1,2,3,4$ 
+```{r}
+cement <- read.table("cement.dat", col.names = c("technique", "strength" ))
+cement$technique <- as.factor(cement$technique)
+anova.cement <-aov(strength ~ technique, data = cement)
+summary(anova.cement)
+
+
+```
+Since the p-value is less than 0.05, we can reject the null hypothesis at 5% significance level.
+
+b)
+Bonferroni
+a = 4, $\frac{0.05}{2\times{4\choose 2}}=\frac{0.05}{2\times 6}=`r 0.05/(2*6)`$
+
+```{r}
+mean.1 <- mean(cement[1:4, 2])
+mean.2 <- mean(cement[5:8, 2])
+mean.3 <- mean(cement[9:12, 2])
+mean.4 <- mean(cement[13:16, 2])
+means <- c(mean.1, mean.2, mean.3, mean.4)
+mean.pairs <- combn(means, 2)
+mean.pairs
+mean.diff <- mean.pairs[2,]-mean.pairs[1,]
+
+alpha.new <-0.05/(2*6)
+a <- 4
+n.cement <- nrow(cement)
+
+
+bonf.mse <- summary(anova.cement)[[1]]["Residuals", "Mean Sq"]
+
+bonf.crit <- qt(p = 1-alpha.new, df = n.cement - a)*sqrt(bonf.mse)*sqrt(1/4+1/4)
+
+mean2_1 <- c(mean.diff[1]-bonf.crit, mean.diff[1]+bonf.crit)
+mean3_1 <- c(mean.diff[2]-bonf.crit, mean.diff[2]+bonf.crit)
+mean4_1 <- c(mean.diff[3]-bonf.crit, mean.diff[3]+bonf.crit)
+mean3_2 <- c(mean.diff[4]-bonf.crit, mean.diff[4]+bonf.crit)
+mean4_2 <- c(mean.diff[5]-bonf.crit, mean.diff[5]+bonf.crit)
+mean4_3 <- c(mean.diff[6]-bonf.crit, mean.diff[6]+bonf.crit)
+
+bonf.diff <- mean2_1[2]-mean2_1[1]
+
+```
+
+Tukey
+```{r}
+tukey <- TukeyHSD(anova.cement)
+tukey
+
+```
+The minimum difference required for Tukey at 5% significance level is -267.5.
+This is less than the difference of `r bonf.diff` for the bonferroni method at a 5% confidence level.
+
+c)
+The Turkey method has more power due to its small confidence interval at <5% confidence level. The Bonferroni method is more conservative since it has a larger confidence interval. This means it has less power but the chance of a type I error is less (Rejecting the null even though it is true). The higher power of the Turkey method resulted in smaller critical difference (267. compared to `r bonf.diff`) which would make it easier to detect significant differences. 
+
